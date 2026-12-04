@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Use `vercel dev` when testing the API routes locally. The Vite dev server serves the frontend.
+Use `npm run dev:cloudflare` to run the built site and its API routes in the local Cloudflare Workers runtime.
 
 ## Production build
 
@@ -23,7 +23,8 @@ The build prerenders Home, Projects, Contact, and the static 404 page.
 ## Project structure
 
 ```text
-api/              Vercel serverless routes and API-only helpers
+api/              Shared request handlers and API helpers
+cloudflare/       Cloudflare Workers entry point
 public/           Static public assets
 shared/           Code shared by the frontend and API routes
 shared/cv/        CV profile data plus CV document builders
@@ -33,19 +34,26 @@ src/hooks/        React hooks
 src/pages/        Route-level page components
 ```
 
-## Vercel settings
+## Cloudflare Workers
 
-- Framework preset: `Vite`
-- Build command: `npm run build`
-- Build output directory: `dist`
-- Install command: `npm install`
+```bash
+npx wrangler login
+npm run deploy:cloudflare
+```
+
+Wrangler deploys the prerendered pages and API routes together. Requests to `sirdavid.site` and `www.sirdavid.site` reach the Worker through Cloudflare-proxied DNS records and the routes in `wrangler.jsonc`. The deployment also has a `workers.dev` address. The frontend-only preview remains available with `npm run preview`.
 
 ## Environment variables
 
-Use `.env.example` as the template for local settings. Vercel uses the same variable names.
+Use `.env.example` as the template for an ignored `.dev.vars` file during local Worker development.
 
-- `RESEND_API_KEY` enables CV and contact email delivery
-- `RESEND_FROM_EMAIL` verified sender address for CV and contact emails
+The Worker uses the native `EMAIL` binding to send contact requests and CV attachments from `portfolio@notify.sirdavid.site`. The sending subdomain is configured in Cloudflare Email Service. The sender variable and binding allowlist are set in `wrangler.jsonc`. The contact form opens a prepared email if delivery fails. Wrangler simulates sends in local development.
+
+On the Workers Free plan, Email Service only delivers to verified destination addresses. Contact requests go to your own inbox, so they work once that inbox is verified; emailing the CV to visitors needs the Workers Paid plan.
+
+Set production values with `npx wrangler secret put <NAME>`. `keep_vars` in `wrangler.jsonc` keeps variables set in the dashboard across deploys.
+
+- `RESEND_API_KEY` and `RESEND_FROM_EMAIL` configure email on the legacy Vercel runtime.
 - `SUPPORT_EMAIL` reply-to contact address
 - `CONTACT_TO_EMAIL` inbox for project requests. Defaults to `SUPPORT_EMAIL`, then the profile email.
 - `RATE_LIMIT_REDIS_REST_URL` and `RATE_LIMIT_REDIS_REST_TOKEN` for persistent API rate limiting. Vercel KV/Upstash `KV_REST_API_*` or `UPSTASH_REDIS_REST_*` names are also supported.

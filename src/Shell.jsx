@@ -46,8 +46,12 @@ export default function Shell() {
           </ErrorBoundary>
         </main>
         <Footer />
-        <Analytics />
-        <SpeedInsights />
+        {__VERCEL_OBSERVABILITY__ && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </div>
     </ThemeProvider>
   );

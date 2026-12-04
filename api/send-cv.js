@@ -54,7 +54,9 @@ async function buildCvAttachment(option) {
   const document = option.value === "word" ? await buildCvDocx() : buildCvPdf();
   return {
     filename: option.fileName,
-    content: Buffer.from(document).toString("base64"),
+    content: document,
+    type: option.contentType,
+    disposition: "attachment",
   };
 }
 
@@ -199,7 +201,7 @@ ${CV_PROFILE.linkedin}`;
   return { subject, text, html, attachments: [await buildCvAttachment(option)] };
 }
 
-export default async function handler(req, res) {
+export default async function handler(req, res, emailDelivery) {
   const methods = "POST, OPTIONS";
   const clientIp = getClientIp(req);
   const requestRateLimit = await applyRateLimitAsync(res, {
@@ -232,43 +234,46 @@ export default async function handler(req, res) {
       return json(res, 400, { ok: false, error: "Valid email is required." }, methods);
     }
 
-    const resendKey = String(process.env.RESEND_API_KEY || "").trim();
-    if (!resendKey) {
+    const resendKey = emailDelivery ? "" : String(process.env.RESEND_API_KEY || "").trim();
+    if (!emailDelivery?.send && !resendKey) {
       return json(
         res,
-        500,
-        {
-          ok: false,
-          error:
-            "RESEND_API_KEY is not configured. Enable and configure email delivery in Vercel/hosting environment variables.",
-        },
+        503,
+        { ok: false, error: "Email delivery is temporarily unavailable. You can download the CV directly." },
         methods
       );
     }
 
-    const configuredFromEmail = String(process.env.RESEND_FROM_EMAIL || CV_PROFILE.email).trim();
-    const fromEmail = buildCvFromEmail(configuredFromEmail);
+    const configuredFromEmail = emailDelivery?.fromEmail ?? String(process.env.RESEND_FROM_EMAIL || CV_PROFILE.email).trim();
     const replyToEmail = isValidEmail(process.env.SUPPORT_EMAIL) ? process.env.SUPPORT_EMAIL : CV_PROFILE.email;
     if (!isValidEmail(configuredFromEmail)) {
       return json(
         res,
         500,
-        { ok: false, error: "RESEND_FROM_EMAIL is invalid or not configured correctly." },
+        { ok: false, error: "The email sender address is invalid." },
         methods
       );
     }
 
     const { subject, text, html, attachments } = await buildCvPayload({ email, option });
 
-    const emailResult = await sendResendEmail(resendKey, {
-      from: fromEmail,
-      to: [email],
-      subject,
-      text,
-      html,
-      attachments,
-      reply_to: replyToEmail,
-    });
+    const message = { to: [email], subject, text, html };
+    const emailResult = emailDelivery
+      ? await emailDelivery.send({
+          ...message,
+          from: { email: configuredFromEmail, name: CV_SENDER_NAME },
+          replyTo: replyToEmail,
+          attachments,
+        })
+      : await sendResendEmail(resendKey, {
+          ...message,
+          from: buildCvFromEmail(configuredFromEmail),
+          reply_to: replyToEmail,
+          attachments: attachments.map(({ filename, content }) => ({
+            filename,
+            content: Buffer.from(content).toString("base64"),
+          })),
+        });
 
     if (!emailResult.ok) {
       return json(res, 502, { ok: false, error: emailResult.error }, methods);

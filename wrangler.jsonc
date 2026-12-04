@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sirdavid-portfolio",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-08-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "vars": {
+    "EMAIL_FROM_ADDRESS": "portfolio@notify.sirdavid.site"
+  },
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["portfolio@notify.sirdavid.site"] }
+  ],
+  "routes": [
+    { "pattern": "sirdavid.site/*", "zone_name": "sirdavid.site" },
+    { "pattern": "www.sirdavid.site/*", "zone_name": "sirdavid.site" }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": true
+  }
+}

@@ -237,7 +237,7 @@ async function sendResendEmail(resendKey, payload) {
   }
 }
 
-export default async function handler(req, res) {
+export default async function handler(req, res, emailDelivery) {
   const methods = "POST, OPTIONS";
   const clientIp = getClientIp(req);
   const requestRateLimit = await applyRateLimitAsync(res, {
@@ -268,49 +268,52 @@ export default async function handler(req, res) {
       return json(res, normalized.status, { ok: false, error: normalized.error }, methods);
     }
 
-    const resendKey = String(process.env.RESEND_API_KEY || "").trim();
-    if (!resendKey) {
+    const resendKey = emailDelivery ? "" : String(process.env.RESEND_API_KEY || "").trim();
+    if (!emailDelivery?.send && !resendKey) {
       return json(
         res,
         503,
         {
           ok: false,
-          error:
-            "Email delivery is not configured. Set RESEND_API_KEY and RESEND_FROM_EMAIL to receive contact requests.",
+          error: "Email delivery is temporarily unavailable.",
           fallback: "mailto",
         },
         methods
       );
     }
 
-    const configuredFromEmail = String(process.env.RESEND_FROM_EMAIL || PUBLIC_PROFILE.email).trim();
+    const configuredFromEmail = emailDelivery?.fromEmail ?? String(process.env.RESEND_FROM_EMAIL || PUBLIC_PROFILE.email).trim();
     if (!isValidEmail(configuredFromEmail)) {
       return json(
         res,
         500,
-        { ok: false, error: "RESEND_FROM_EMAIL is invalid or not configured correctly." },
+        { ok: false, error: "The email sender address is invalid.", fallback: "mailto" },
         methods
       );
     }
 
-    const fromEmail = buildContactFromEmail(configuredFromEmail);
     const { recipient, subject, text, html } = buildContactEmailPayload(normalized.data);
 
     if (!isValidEmail(recipient)) {
       return json(res, 500, { ok: false, error: "CONTACT_TO_EMAIL is invalid." }, methods);
     }
 
-    const emailResult = await sendResendEmail(resendKey, {
-      from: fromEmail,
-      to: [recipient],
-      subject,
-      text,
-      html,
-      reply_to: normalized.data.email,
-    });
+    const message = { to: [recipient], subject, text, html };
+    const replyTo = normalized.data.email;
+    const emailResult = emailDelivery
+      ? await emailDelivery.send({
+          ...message,
+          from: { email: configuredFromEmail, name: CONTACT_SENDER_NAME },
+          replyTo,
+        })
+      : await sendResendEmail(resendKey, {
+          ...message,
+          from: buildContactFromEmail(configuredFromEmail),
+          reply_to: replyTo,
+        });
 
     if (!emailResult.ok) {
-      return json(res, 502, { ok: false, error: emailResult.error }, methods);
+      return json(res, 502, { ok: false, error: emailResult.error, fallback: "mailto" }, methods);
     }
 
     return json(
