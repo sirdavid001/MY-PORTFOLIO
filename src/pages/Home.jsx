@@ -54,7 +54,7 @@ export default function Home() {
             {PUBLIC_PROFILE.displayName}
           </h1>
           <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground sm:text-xl">
-            I&apos;m a Computer Science graduate who builds web applications for retail, education, and everyday use.
+            I&apos;m the CEO of Sirdavid Multi-Trade Ltd and a Computer Science graduate. I build web applications for retail, education, and everyday use.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link

@@ -12,16 +12,16 @@ export const ROUTES = [
   {
     key: "home",
     path: "/",
-    lastmod: "2026-11-21",
+    lastmod: "2026-12-04",
     title:
       "Chinedu David Nwadialo — Computer Science Graduate & Web Developer",
     description:
-      "Portfolio of Chinedu David Nwadialo — Computer Science graduate and web developer. Featured projects, technical stack, downloadable CV, and contact details.",
+      "Portfolio of Chinedu David Nwadialo, CEO of Sirdavid Multi-Trade Ltd and web developer in Asaba, Nigeria. View projects and download his CV.",
   },
   {
     key: "projects",
     path: "/projects",
-    lastmod: "2026-11-22",
+    lastmod: "2026-12-04",
     title: "Web & Mobile App Projects — Chinedu David Nwadialo",
     description:
       "Explore web apps, mobile apps, and backends Chinedu David Nwadialo built or contributed to, including Bookdara, CorperLink, QuickPOS, and TaxSense Nigeria.",

@@ -62,7 +62,7 @@ export const projects = [
     sector: "Trade and procurement",
     status: "Production ready",
     description:
-      "The company website for a trading business that sources and supplies vehicles, electronics, equipment, and commercial goods, with quote requests for individuals and businesses.",
+      "I serve as CEO of this trading business, which sources and supplies vehicles, electronics, equipment, and commercial goods. The website lets individuals and businesses request quotes.",
     stack: ["Next.js", "React", "TypeScript", "shadcn/ui", "Drizzle ORM"],
     link: "https://sirdavid-multi-trade.vercel.app",
     image: preview("sirdavid-multi-trade", 2560, 1440, "SIRDAVID MULTI-TRADE LTD homepage listing the goods it handles"),
